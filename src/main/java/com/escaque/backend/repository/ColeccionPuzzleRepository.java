@@ -20,6 +20,9 @@ public interface ColeccionPuzzleRepository extends JpaRepository<ColeccionPuzzle
 
     long countByColeccionId(Long coleccionId);
 
+    @Query("SELECT cp.puzzle.id FROM ColeccionPuzzle cp WHERE cp.coleccion.id = :coleccionId")
+    List<Long> idsDePuzzles(@Param("coleccionId") Long coleccionId);
+
     Optional<ColeccionPuzzle> findFirstByColeccionIdOrderByOrdenAsc(Long coleccionId);
 
     @Query("SELECT COALESCE(MAX(cp.orden), 0) FROM ColeccionPuzzle cp WHERE cp.coleccion.id = :coleccionId")
