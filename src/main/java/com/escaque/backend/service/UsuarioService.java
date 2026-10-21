@@ -1,0 +1,60 @@
+package com.escaque.backend.service;
+
+import com.escaque.backend.dto.EstadisticasDto;
+import com.escaque.backend.dto.LogroDto;
+import com.escaque.backend.dto.UsuarioDto;
+import com.escaque.backend.entity.Usuario;
+import com.escaque.backend.exception.NoEncontradoException;
+import com.escaque.backend.repository.IntentoRepository;
+import com.escaque.backend.repository.UsuarioLogroRepository;
+import com.escaque.backend.repository.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional(readOnly = true)
+public class UsuarioService {
+
+    private final UsuarioRepository usuarioRepository;
+    private final IntentoRepository intentoRepository;
+    private final UsuarioLogroRepository usuarioLogroRepository;
+
+    public UsuarioService(UsuarioRepository usuarioRepository, IntentoRepository intentoRepository,
+                          UsuarioLogroRepository usuarioLogroRepository) {
+        this.usuarioRepository = usuarioRepository;
+        this.intentoRepository = intentoRepository;
+        this.usuarioLogroRepository = usuarioLogroRepository;
+    }
+
+    public Usuario buscar(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + id));
+    }
+
+    public UsuarioDto perfil(Long id) {
+        return UsuarioDto.de(buscar(id));
+    }
+
+    public EstadisticasDto estadisticas(Long id) {
+        Usuario u = buscar(id);
+        long intentos = intentoRepository.countByUsuarioId(id);
+        long resueltos = intentoRepository.countByUsuarioIdAndResueltoTrue(id);
+        int porcentaje = intentos == 0 ? 0 : (int) Math.round(resueltos * 100.0 / intentos);
+
+        List<EstadisticasDto.PuntoRating> historial = intentoRepository.findTop50ByUsuarioIdOrderByRealizadoEnDesc(id)
+                .reversed().stream()
+                .map(i -> new EstadisticasDto.PuntoRating(i.getRealizadoEn(), i.getRatingDespues()))
+                .toList();
+
+        return new EstadisticasDto(u.getRating(), u.getXp(), u.getNivel(), u.getRachaActual(), u.getRachaMaxima(),
+                intentos, resueltos, porcentaje, historial);
+    }
+
+    public List<LogroDto> logros(Long id) {
+        return usuarioLogroRepository.buscarPorUsuario(id).stream()
+                .map(ul -> LogroDto.de(ul.getLogro(), ul.getConseguidoEn()))
+                .toList();
+    }
+}
