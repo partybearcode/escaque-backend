@@ -2,8 +2,11 @@ package com.escaque.backend.service;
 
 import com.escaque.backend.dto.ColeccionDto;
 import com.escaque.backend.dto.ColeccionRequest;
+import com.escaque.backend.dto.ImportacionRequest;
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.entity.Coleccion;
+import com.escaque.backend.entity.ColeccionPuzzle;
+import com.escaque.backend.entity.Puzzle;
 import com.escaque.backend.entity.Rol;
 import com.escaque.backend.entity.Usuario;
 import com.escaque.backend.exception.DatoNoValidoException;
@@ -12,6 +15,7 @@ import com.escaque.backend.exception.SinPermisoException;
 import com.escaque.backend.repository.ColeccionPuzzleRepository;
 import com.escaque.backend.repository.ColeccionRepository;
 import com.escaque.backend.repository.IntentoRepository;
+import com.escaque.backend.repository.PuzzleRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -19,6 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,14 +34,17 @@ public class ColeccionService {
     private final ColeccionRepository coleccionRepository;
     private final ColeccionPuzzleRepository coleccionPuzzleRepository;
     private final IntentoRepository intentoRepository;
+    private final PuzzleRepository puzzleRepository;
     private final UsuarioService usuarioService;
 
     public ColeccionService(ColeccionRepository coleccionRepository,
                             ColeccionPuzzleRepository coleccionPuzzleRepository,
-                            IntentoRepository intentoRepository, UsuarioService usuarioService) {
+                            IntentoRepository intentoRepository, PuzzleRepository puzzleRepository,
+                            UsuarioService usuarioService) {
         this.coleccionRepository = coleccionRepository;
         this.coleccionPuzzleRepository = coleccionPuzzleRepository;
         this.intentoRepository = intentoRepository;
+        this.puzzleRepository = puzzleRepository;
         this.usuarioService = usuarioService;
     }
 
@@ -45,9 +55,12 @@ public class ColeccionService {
                 .map(c -> aDto(c, usuarioId)));
     }
 
-    public PaginaDto<ColeccionDto> buscarMias(int pagina, int tamano, Long usuarioId) {
+    public PaginaDto<ColeccionDto> buscarMias(Boolean importadas, int pagina, int tamano, Long usuarioId) {
         Pageable pageable = PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.DESC, "actualizadaEn"));
-        return PaginaDto.de(coleccionRepository.findByAutorId(usuarioId, pageable).map(c -> aDto(c, usuarioId)));
+        var resultado = importadas == null
+                ? coleccionRepository.findByAutorId(usuarioId, pageable)
+                : coleccionRepository.findByAutorIdAndImportada(usuarioId, importadas, pageable);
+        return PaginaDto.de(resultado.map(c -> aDto(c, usuarioId)));
     }
 
     public ColeccionDto obtener(Long id, Long usuarioId) {
@@ -79,7 +92,35 @@ public class ColeccionService {
 
     @Transactional
     public void borrar(Long id, Long usuarioId) {
-        coleccionRepository.delete(buscarEditable(id, usuarioId));
+        Coleccion coleccion = buscarEditable(id, usuarioId);
+        List<Long> puzzleIds = coleccion.isImportada() ? coleccionPuzzleRepository.idsDePuzzles(id) : List.of();
+        coleccionRepository.delete(coleccion);
+        coleccionRepository.flush();
+        if (!puzzleIds.isEmpty()) {
+            puzzleRepository.borrarSinUso(puzzleIds);
+        }
+    }
+
+    @Transactional
+    public ColeccionDto importar(ImportacionRequest datos, Long usuarioId) {
+        Usuario autor = usuarioService.buscar(usuarioId);
+        Coleccion coleccion = new Coleccion(datos.nombre().trim(), datos.descripcion(), datos.publica(), autor);
+        coleccion.setImportada(true);
+        coleccionRepository.save(coleccion);
+
+        Set<Long> anadidos = new HashSet<>();
+        int orden = 1;
+        for (ImportacionRequest.PuzzleImportado p : datos.puzzles()) {
+            String fen = p.fen().trim();
+            String solucion = p.solucion().trim();
+            Puzzle puzzle = puzzleRepository.findByFenAndSolucion(fen, solucion)
+                    .orElseGet(() -> puzzleRepository.save(new Puzzle(fen, solucion,
+                            p.rating() != null ? p.rating() : 1200, datos.fuente())));
+            if (anadidos.add(puzzle.getId())) {
+                coleccionPuzzleRepository.save(new ColeccionPuzzle(coleccion, puzzle, orden++, null));
+            }
+        }
+        return aDto(coleccion, usuarioId);
     }
 
     public Coleccion buscarVisible(Long id, Long usuarioId) {
@@ -118,7 +159,7 @@ public class ColeccionService {
                 .orElse(null);
         Usuario autor = c.getAutor();
         return new ColeccionDto(c.getId(), c.getNombre(), c.getDescripcion(), c.getImagenUrl(), c.isPublica(),
-                c.esOficial(), autor == null ? null : autor.getId(), autor == null ? null : autor.getNombreUsuario(),
+                c.esOficial(), c.isImportada(), autor == null ? null : autor.getId(), autor == null ? null : autor.getNombreUsuario(),
                 numPuzzles, resueltos, fenPortada, c.getActualizadaEn());
     }
 

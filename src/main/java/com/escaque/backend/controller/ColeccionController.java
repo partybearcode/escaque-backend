@@ -2,6 +2,7 @@ package com.escaque.backend.controller;
 
 import com.escaque.backend.dto.ColeccionDto;
 import com.escaque.backend.dto.ColeccionRequest;
+import com.escaque.backend.dto.ImportacionRequest;
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.service.ColeccionService;
 import jakarta.validation.Valid;
@@ -33,10 +34,11 @@ public class ColeccionController {
     }
 
     @GetMapping("/mias")
-    public PaginaDto<ColeccionDto> mias(@RequestParam(defaultValue = "0") @Min(0) int page,
+    public PaginaDto<ColeccionDto> mias(@RequestParam(required = false) Boolean importadas,
+                                        @RequestParam(defaultValue = "0") @Min(0) int page,
                                         @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
                                         @AuthenticationPrincipal Long usuarioId) {
-        return coleccionService.buscarMias(page, size, usuarioId);
+        return coleccionService.buscarMias(importadas, page, size, usuarioId);
     }
 
     @GetMapping("/{id}")
@@ -48,6 +50,12 @@ public class ColeccionController {
     @ResponseStatus(HttpStatus.CREATED)
     public ColeccionDto crear(@Valid @RequestBody ColeccionRequest datos, @AuthenticationPrincipal Long usuarioId) {
         return coleccionService.crear(datos, usuarioId);
+    }
+
+    @PostMapping("/importar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ColeccionDto importar(@Valid @RequestBody ImportacionRequest datos, @AuthenticationPrincipal Long usuarioId) {
+        return coleccionService.importar(datos, usuarioId);
     }
 
     @PutMapping("/{id}")

@@ -26,6 +26,9 @@ public class Coleccion {
     @Column(nullable = false)
     private boolean publica;
 
+    @Column(nullable = false)
+    private boolean importada;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "autor_id")
     private Usuario autor;
@@ -67,6 +70,9 @@ public class Coleccion {
 
     public boolean isPublica() { return publica; }
     public void setPublica(boolean publica) { this.publica = publica; }
+
+    public boolean isImportada() { return importada; }
+    public void setImportada(boolean importada) { this.importada = importada; }
 
     public Usuario getAutor() { return autor; }
     public void setAutor(Usuario autor) { this.autor = autor; }

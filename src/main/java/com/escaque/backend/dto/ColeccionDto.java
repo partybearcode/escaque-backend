@@ -9,6 +9,7 @@ public record ColeccionDto(
         String imagenUrl,
         boolean publica,
         boolean oficial,
+        boolean importada,
         Long autorId,
         String autorNombre,
         long numPuzzles,
