@@ -1,6 +1,7 @@
 package com.escaque.backend.service;
 
 import com.escaque.backend.dto.AuthResponse;
+import com.escaque.backend.dto.DisponibilidadDto;
 import com.escaque.backend.dto.LoginRequest;
 import com.escaque.backend.dto.RegistroRequest;
 import com.escaque.backend.dto.UsuarioDto;
@@ -36,8 +37,20 @@ public class AuthService {
             throw new ConflictoException("Ese nombre de usuario ya está en uso");
         }
         Usuario usuario = new Usuario(datos.nombreUsuario(), email, passwordEncoder.encode(datos.contrasena()));
+        if (datos.nivelPreferido() != null) {
+            usuario.setNivelPreferido(datos.nivelPreferido());
+        }
         usuarioRepository.save(usuario);
         return new AuthResponse(jwtService.generarToken(usuario), UsuarioDto.de(usuario));
+    }
+
+    @Transactional(readOnly = true)
+    public DisponibilidadDto disponibilidad(String email, String nombreUsuario) {
+        boolean emailLibre = email == null || email.isBlank()
+                || !usuarioRepository.existsByEmail(email.trim().toLowerCase());
+        boolean nombreLibre = nombreUsuario == null || nombreUsuario.isBlank()
+                || !usuarioRepository.existsByNombreUsuario(nombreUsuario.trim());
+        return new DisponibilidadDto(emailLibre, nombreLibre);
     }
 
     @Transactional(readOnly = true)

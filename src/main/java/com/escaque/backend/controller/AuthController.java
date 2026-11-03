@@ -1,6 +1,7 @@
 package com.escaque.backend.controller;
 
 import com.escaque.backend.dto.AuthResponse;
+import com.escaque.backend.dto.DisponibilidadDto;
 import com.escaque.backend.dto.LoginRequest;
 import com.escaque.backend.dto.RegistroRequest;
 import com.escaque.backend.service.AuthService;
@@ -22,6 +23,12 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse registro(@Valid @RequestBody RegistroRequest datos) {
         return authService.registrar(datos);
+    }
+
+    @GetMapping("/disponibilidad")
+    public DisponibilidadDto disponibilidad(@RequestParam(required = false) String email,
+                                            @RequestParam(required = false) String nombreUsuario) {
+        return authService.disponibilidad(email, nombreUsuario);
     }
 
     @PostMapping("/login")

@@ -48,6 +48,10 @@ public class Usuario {
     @Column(name = "avatar_url")
     private String avatarUrl;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nivel_preferido", nullable = false, length = 10)
+    private NivelPreferido nivelPreferido = NivelPreferido.FACIL;
+
     @Column(name = "creado_en", nullable = false)
     private LocalDateTime creadoEn = LocalDateTime.now();
 
@@ -98,6 +102,9 @@ public class Usuario {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public NivelPreferido getNivelPreferido() { return nivelPreferido; }
+    public void setNivelPreferido(NivelPreferido nivelPreferido) { this.nivelPreferido = nivelPreferido; }
 
     public LocalDateTime getCreadoEn() { return creadoEn; }
 
