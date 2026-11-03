@@ -1,13 +1,14 @@
 package com.escaque.backend.controller;
 
+import com.escaque.backend.dto.ActualizarUsuarioRequest;
 import com.escaque.backend.dto.EstadisticasDto;
 import com.escaque.backend.dto.LogroDto;
 import com.escaque.backend.dto.UsuarioDto;
 import com.escaque.backend.service.UsuarioService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -34,5 +35,16 @@ public class UsuarioController {
     @GetMapping("/logros")
     public List<LogroDto> logros(@AuthenticationPrincipal Long usuarioId) {
         return usuarioService.logros(usuarioId);
+    }
+
+    @PutMapping
+    public UsuarioDto actualizar(@AuthenticationPrincipal Long usuarioId, @Valid @RequestBody ActualizarUsuarioRequest datos) {
+        return usuarioService.actualizar(usuarioId, datos);
+    }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@AuthenticationPrincipal Long usuarioId) {
+        usuarioService.eliminar(usuarioId);
     }
 }

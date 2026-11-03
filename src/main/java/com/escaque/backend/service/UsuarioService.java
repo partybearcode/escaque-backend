@@ -1,9 +1,11 @@
 package com.escaque.backend.service;
 
+import com.escaque.backend.dto.ActualizarUsuarioRequest;
 import com.escaque.backend.dto.EstadisticasDto;
 import com.escaque.backend.dto.LogroDto;
 import com.escaque.backend.dto.UsuarioDto;
 import com.escaque.backend.entity.Usuario;
+import com.escaque.backend.exception.ConflictoException;
 import com.escaque.backend.exception.NoEncontradoException;
 import com.escaque.backend.repository.IntentoRepository;
 import com.escaque.backend.repository.UsuarioLogroRepository;
@@ -56,5 +58,27 @@ public class UsuarioService {
         return usuarioLogroRepository.buscarPorUsuario(id).stream()
                 .map(ul -> LogroDto.de(ul.getLogro(), ul.getConseguidoEn()))
                 .toList();
+    }
+
+    @Transactional
+    public UsuarioDto actualizar(Long id, ActualizarUsuarioRequest datos) {
+        Usuario usuario = buscar(id);
+        String email = datos.email().trim().toLowerCase();
+        String nombre = datos.nombreUsuario().trim();
+        if (!email.equals(usuario.getEmail()) && usuarioRepository.existsByEmail(email)) {
+            throw new ConflictoException("Ya existe una cuenta con ese email");
+        }
+        if (!nombre.equals(usuario.getNombreUsuario()) && usuarioRepository.existsByNombreUsuario(nombre)) {
+            throw new ConflictoException("Ese nombre de usuario ya está en uso");
+        }
+        usuario.setEmail(email);
+        usuario.setNombreUsuario(nombre);
+        usuario.setNivelPreferido(datos.nivelPreferido());
+        return UsuarioDto.de(usuario);
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        usuarioRepository.delete(buscar(id));
     }
 }
