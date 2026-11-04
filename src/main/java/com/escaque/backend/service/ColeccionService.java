@@ -6,6 +6,7 @@ import com.escaque.backend.dto.ImportacionRequest;
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.entity.Coleccion;
 import com.escaque.backend.entity.ColeccionPuzzle;
+import com.escaque.backend.entity.NivelPreferido;
 import com.escaque.backend.entity.Puzzle;
 import com.escaque.backend.entity.Rol;
 import com.escaque.backend.entity.Usuario;
@@ -48,10 +49,13 @@ public class ColeccionService {
         this.usuarioService = usuarioService;
     }
 
-    public PaginaDto<ColeccionDto> buscarPublicas(String texto, String tema, int pagina, int tamano, Long usuarioId) {
+    public PaginaDto<ColeccionDto> buscarPublicas(String texto, String tema, NivelPreferido dificultad,
+                                                  int pagina, int tamano, Long usuarioId) {
         Pageable pageable = PageRequest.of(pagina, tamano, Sort.by("id"));
+        int ratingMin = dificultad == null ? 0 : dificultad.getRatingMin();
+        int ratingMax = dificultad == null ? Integer.MAX_VALUE : dificultad.getRatingMax();
         return PaginaDto.de(coleccionRepository
-                .buscarPublicas(texto == null ? "" : texto.trim(), tema == null ? "" : tema, pageable)
+                .buscarPublicas(texto == null ? "" : texto.trim(), tema == null ? "" : tema, ratingMin, ratingMax, pageable)
                 .map(c -> aDto(c, usuarioId)));
     }
 
@@ -161,10 +165,14 @@ public class ColeccionService {
         String fenPortada = coleccionPuzzleRepository.findFirstByColeccionIdOrderByOrdenAsc(c.getId())
                 .map(cp -> cp.getPuzzle().getFen())
                 .orElse(null);
+        double ratingMedio = coleccionPuzzleRepository.ratingMedio(c.getId());
+        String temaPrincipal = coleccionPuzzleRepository.temasMasRepetidos(c.getId(), PageRequest.of(0, 1))
+                .stream().findFirst().orElse(null);
         Usuario autor = c.getAutor();
         return new ColeccionDto(c.getId(), c.getNombre(), c.getDescripcion(), c.getImagenUrl(), c.isPublica(),
                 c.esOficial(), c.isImportada(), autor == null ? null : autor.getId(), autor == null ? null : autor.getNombreUsuario(),
-                numPuzzles, resueltos, fenPortada, c.getActualizadaEn());
+                numPuzzles, resueltos, fenPortada, (int) Math.round(ratingMedio),
+                NivelPreferido.segunRating(ratingMedio), temaPrincipal, c.getActualizadaEn());
     }
 
     private static String vacioANull(String texto) {
