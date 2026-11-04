@@ -23,5 +23,7 @@ public interface ColeccionRepository extends JpaRepository<Coleccion, Long> {
 
     Page<Coleccion> findByAutorId(Long autorId, Pageable pageable);
 
+    Page<Coleccion> findByAutorIsNullAndImportadaTrue(Pageable pageable);
+
     Page<Coleccion> findByAutorIdAndImportada(Long autorId, boolean importada, Pageable pageable);
 }

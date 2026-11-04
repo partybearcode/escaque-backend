@@ -18,8 +18,6 @@ public record ImportacionRequest(
         @Size(max = 500, message = "La descripción no puede pasar de 500 caracteres")
         String descripcion,
 
-        boolean publica,
-
         @Size(max = 100, message = "La fuente no puede pasar de 100 caracteres")
         String fuente,
 

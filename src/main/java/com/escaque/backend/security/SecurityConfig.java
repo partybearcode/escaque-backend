@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/colecciones/mias").authenticated()
+                        .requestMatchers("/api/colecciones/importar", "/api/colecciones/importadas").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/temas", "/api/colecciones/**", "/api/puzzles/**").permitAll()
                         .requestMatchers("/api/puzzles/*/temas/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()

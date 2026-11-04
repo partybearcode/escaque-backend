@@ -101,10 +101,14 @@ public class ColeccionService {
         }
     }
 
+    public PaginaDto<ColeccionDto> buscarImportadas(int pagina, int tamano, Long usuarioId) {
+        Pageable pageable = PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.DESC, "actualizadaEn"));
+        return PaginaDto.de(coleccionRepository.findByAutorIsNullAndImportadaTrue(pageable).map(c -> aDto(c, usuarioId)));
+    }
+
     @Transactional
     public ColeccionDto importar(ImportacionRequest datos, Long usuarioId) {
-        Usuario autor = usuarioService.buscar(usuarioId);
-        Coleccion coleccion = new Coleccion(datos.nombre().trim(), datos.descripcion(), datos.publica(), autor);
+        Coleccion coleccion = new Coleccion(datos.nombre().trim(), datos.descripcion(), true, null);
         coleccion.setImportada(true);
         coleccionRepository.save(coleccion);
 

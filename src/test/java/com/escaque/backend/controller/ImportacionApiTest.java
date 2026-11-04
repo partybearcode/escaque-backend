@@ -1,6 +1,8 @@
 package com.escaque.backend.controller;
 
+import com.escaque.backend.entity.Rol;
 import com.escaque.backend.repository.PuzzleRepository;
+import com.escaque.backend.repository.UsuarioRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ImportacionApiTest {
 
     private static final String CUERPO = """
-            {"nombre": "Mis partidas", "publica": false, "fuente": "mis.pgn",
+            {"nombre": "Mis partidas", "fuente": "mis.pgn",
              "puzzles": [
                {"fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "solucion": "a1a8"},
                {"fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "solucion": "a1a8"},
@@ -37,15 +39,38 @@ class ImportacionApiTest {
     @Autowired private ObjectMapper json;
     @Autowired private PuzzleRepository puzzleRepository;
     @Autowired private EntityManager em;
+    @Autowired private UsuarioRepository usuarioRepository;
 
     private String token;
+    private String tokenUsuario;
 
     @BeforeEach
     void preparar() throws Exception {
-        String respuesta = mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombreUsuario\":\"importador\",\"email\":\"imp@test.com\",\"contrasena\":\"secreta123\"}"))
+        tokenUsuario = registrar("usuario", "usu@test.com");
+        registrar("importador", "imp@test.com");
+        var admin = usuarioRepository.findByEmail("imp@test.com").orElseThrow();
+        admin.setRol(Rol.ADMIN);
+        usuarioRepository.flush();
+        String respuesta = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"imp@test.com\",\"contrasena\":\"secreta123\"}"))
                 .andReturn().getResponse().getContentAsString();
         token = json.readTree(respuesta).get("token").asText();
+    }
+
+    private String registrar(String nombre, String email) throws Exception {
+        String respuesta = mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreUsuario\":\"" + nombre + "\",\"email\":\"" + email + "\",\"contrasena\":\"secreta123\"}"))
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(respuesta).get("token").asText();
+    }
+
+    @Test
+    void unUsuarioNormalNoPuedeImportar() throws Exception {
+        mvc.perform(post("/api/colecciones/importar").header("Authorization", "Bearer " + tokenUsuario)
+                        .contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/colecciones/importadas").header("Authorization", "Bearer " + tokenUsuario))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -56,15 +81,17 @@ class ImportacionApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.importada").value(true))
+                .andExpect(jsonPath("$.oficial").value(true))
+                .andExpect(jsonPath("$.publica").value(true))
                 .andExpect(jsonPath("$.numPuzzles").value(2))
                 .andReturn().getResponse().getContentAsString();
         long id = json.readTree(respuesta).get("id").asLong();
         assertThat(puzzleRepository.count()).isEqualTo(antes + 2);
 
-        mvc.perform(get("/api/colecciones/mias?importadas=true").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/colecciones/importadas").header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.totalElements").value(1));
-        mvc.perform(get("/api/colecciones/mias?importadas=false").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/colecciones/" + id))
+                .andExpect(status().isOk());
 
         em.flush();
         em.clear();
