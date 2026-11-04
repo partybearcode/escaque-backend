@@ -16,9 +16,15 @@ public interface ColeccionRepository extends JpaRepository<Coleccion, Long> {
               AND (:tema = '' OR EXISTS (
                     SELECT cp FROM ColeccionPuzzle cp JOIN cp.puzzle.temas t
                     WHERE cp.coleccion = c AND t.codigo = :tema))
+              AND (SELECT COALESCE(AVG(cp2.puzzle.rating), 0) FROM ColeccionPuzzle cp2 WHERE cp2.coleccion = c)
+                    >= :ratingMin
+              AND (SELECT COALESCE(AVG(cp3.puzzle.rating), 0) FROM ColeccionPuzzle cp3 WHERE cp3.coleccion = c)
+                    < :ratingMax
             """)
     Page<Coleccion> buscarPublicas(@Param("texto") String texto,
                                    @Param("tema") String tema,
+                                   @Param("ratingMin") double ratingMin,
+                                   @Param("ratingMax") double ratingMax,
                                    Pageable pageable);
 
     Page<Coleccion> findByAutorId(Long autorId, Pageable pageable);

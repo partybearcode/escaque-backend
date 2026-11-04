@@ -1,5 +1,7 @@
 package com.escaque.backend.dto;
 
+import com.escaque.backend.entity.NivelPreferido;
+
 import java.time.LocalDateTime;
 
 public record ColeccionDto(
@@ -15,6 +17,9 @@ public record ColeccionDto(
         long numPuzzles,
         Long resueltos,
         String fenPortada,
+        int ratingMedio,
+        NivelPreferido dificultad,
+        String temaPrincipal,
         LocalDateTime actualizadaEn
 ) {
 }

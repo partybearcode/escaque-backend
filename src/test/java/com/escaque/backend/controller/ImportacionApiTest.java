@@ -91,7 +91,13 @@ class ImportacionApiTest {
         mvc.perform(get("/api/colecciones/importadas").header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.totalElements").value(1));
         mvc.perform(get("/api/colecciones/" + id))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ratingMedio").value(1050))
+                .andExpect(jsonPath("$.dificultad").value("FACIL"));
+        mvc.perform(get("/api/colecciones?dificultad=FACIL&texto=Mis partidas"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/colecciones?dificultad=DIFICIL&texto=Mis partidas"))
+                .andExpect(jsonPath("$.totalElements").value(0));
 
         em.flush();
         em.clear();
