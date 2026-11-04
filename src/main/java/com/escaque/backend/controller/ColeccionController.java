@@ -41,6 +41,13 @@ public class ColeccionController {
         return coleccionService.buscarMias(importadas, page, size, usuarioId);
     }
 
+    @GetMapping("/importadas")
+    public PaginaDto<ColeccionDto> importadas(@RequestParam(defaultValue = "0") @Min(0) int page,
+                                              @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
+                                              @AuthenticationPrincipal Long usuarioId) {
+        return coleccionService.buscarImportadas(page, size, usuarioId);
+    }
+
     @GetMapping("/{id}")
     public ColeccionDto obtener(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
         return coleccionService.obtener(id, usuarioId);
