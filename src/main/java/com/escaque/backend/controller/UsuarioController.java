@@ -1,6 +1,7 @@
 package com.escaque.backend.controller;
 
 import com.escaque.backend.dto.ActualizarUsuarioRequest;
+import com.escaque.backend.dto.CambiarContrasenaRequest;
 import com.escaque.backend.dto.EstadisticasDto;
 import com.escaque.backend.dto.LogroDto;
 import com.escaque.backend.dto.UsuarioDto;
@@ -40,6 +41,12 @@ public class UsuarioController {
     @PutMapping
     public UsuarioDto actualizar(@AuthenticationPrincipal Long usuarioId, @Valid @RequestBody ActualizarUsuarioRequest datos) {
         return usuarioService.actualizar(usuarioId, datos);
+    }
+
+    @PutMapping("/contrasena")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiarContrasena(@AuthenticationPrincipal Long usuarioId, @Valid @RequestBody CambiarContrasenaRequest datos) {
+        usuarioService.cambiarContrasena(usuarioId, datos);
     }
 
     @DeleteMapping
