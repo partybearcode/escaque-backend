@@ -38,6 +38,13 @@ public class ManejadorErrores {
         return crear(HttpStatus.BAD_REQUEST, "Petición mal formada", "El cuerpo o los parámetros no tienen el formato esperado");
     }
 
+    @ExceptionHandler(CampoNoValidoException.class)
+    public ProblemDetail campoNoValido(CampoNoValidoException ex) {
+        ProblemDetail problema = crear(HttpStatus.BAD_REQUEST, "Datos no válidos", "Revisa los campos marcados");
+        problema.setProperty("errores", Map.of(ex.getCampo(), ex.getMessage()));
+        return problema;
+    }
+
     @ExceptionHandler(DatoNoValidoException.class)
     public ProblemDetail datoNoValido(DatoNoValidoException ex) {
         return crear(HttpStatus.BAD_REQUEST, "Datos no válidos", ex.getMessage());

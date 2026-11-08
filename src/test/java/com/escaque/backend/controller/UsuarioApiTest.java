@@ -95,6 +95,30 @@ class UsuarioApiTest {
     }
 
     @Test
+    void cambiarContrasena() throws Exception {
+        mvc.perform(put("/api/usuarios/me/contrasena").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contrasenaActual\":\"mala12345\",\"contrasenaNueva\":\"nueva12345\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.contrasenaActual").value("La contraseña actual no es correcta"));
+
+        mvc.perform(put("/api/usuarios/me/contrasena").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contrasenaActual\":\"secreta123\",\"contrasenaNueva\":\"sinnumeros\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.contrasenaNueva").value("La contraseña debe tener al menos una letra y un número"));
+
+        mvc.perform(put("/api/usuarios/me/contrasena").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contrasenaActual\":\"secreta123\",\"contrasenaNueva\":\"nueva12345\"}"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@test.com\",\"contrasena\":\"nueva12345\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void sinTokenNoSePuedeLeerElPerfil() throws Exception {
         mvc.perform(get("/api/usuarios/me")).andExpect(status().isUnauthorized());
     }

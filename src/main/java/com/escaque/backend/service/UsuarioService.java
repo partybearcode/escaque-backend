@@ -1,15 +1,18 @@
 package com.escaque.backend.service;
 
 import com.escaque.backend.dto.ActualizarUsuarioRequest;
+import com.escaque.backend.dto.CambiarContrasenaRequest;
 import com.escaque.backend.dto.EstadisticasDto;
 import com.escaque.backend.dto.LogroDto;
 import com.escaque.backend.dto.UsuarioDto;
 import com.escaque.backend.entity.Usuario;
+import com.escaque.backend.exception.CampoNoValidoException;
 import com.escaque.backend.exception.ConflictoException;
 import com.escaque.backend.exception.NoEncontradoException;
 import com.escaque.backend.repository.IntentoRepository;
 import com.escaque.backend.repository.UsuarioLogroRepository;
 import com.escaque.backend.repository.UsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +25,14 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final IntentoRepository intentoRepository;
     private final UsuarioLogroRepository usuarioLogroRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UsuarioService(UsuarioRepository usuarioRepository, IntentoRepository intentoRepository,
-                          UsuarioLogroRepository usuarioLogroRepository) {
+                          UsuarioLogroRepository usuarioLogroRepository, PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
         this.intentoRepository = intentoRepository;
         this.usuarioLogroRepository = usuarioLogroRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public Usuario buscar(Long id) {
@@ -75,6 +80,15 @@ public class UsuarioService {
         usuario.setNombreUsuario(nombre);
         usuario.setNivelPreferido(datos.nivelPreferido());
         return UsuarioDto.de(usuario);
+    }
+
+    @Transactional
+    public void cambiarContrasena(Long id, CambiarContrasenaRequest datos) {
+        Usuario usuario = buscar(id);
+        if (!passwordEncoder.matches(datos.contrasenaActual(), usuario.getHashContrasena())) {
+            throw new CampoNoValidoException("contrasenaActual", "La contraseña actual no es correcta");
+        }
+        usuario.setHashContrasena(passwordEncoder.encode(datos.contrasenaNueva()));
     }
 
     @Transactional
