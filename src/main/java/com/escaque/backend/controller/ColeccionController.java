@@ -2,6 +2,7 @@ package com.escaque.backend.controller;
 
 import com.escaque.backend.dto.ColeccionDto;
 import com.escaque.backend.dto.ColeccionRequest;
+import com.escaque.backend.dto.FiltroColecciones;
 import com.escaque.backend.dto.ImportacionRequest;
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.entity.NivelPreferido;
@@ -29,10 +30,14 @@ public class ColeccionController {
     public PaginaDto<ColeccionDto> buscar(@RequestParam(defaultValue = "") String texto,
                                           @RequestParam(defaultValue = "") String tema,
                                           @RequestParam(required = false) NivelPreferido dificultad,
+                                          @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int minPuzzles,
+                                          @RequestParam(defaultValue = "10000") @Min(0) @Max(10000) int maxPuzzles,
+                                          @RequestParam(defaultValue = "recomendadas") String orden,
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
                                           @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
                                           @AuthenticationPrincipal Long usuarioId) {
-        return coleccionService.buscarPublicas(texto, tema, dificultad, page, size, usuarioId);
+        return coleccionService.buscarPublicas(new FiltroColecciones(texto, tema, dificultad, minPuzzles, maxPuzzles, orden),
+                page, size, usuarioId);
     }
 
     @GetMapping("/mias")

@@ -20,11 +20,15 @@ public interface ColeccionRepository extends JpaRepository<Coleccion, Long> {
                     >= :ratingMin
               AND (SELECT COALESCE(AVG(cp3.puzzle.rating), 0) FROM ColeccionPuzzle cp3 WHERE cp3.coleccion = c)
                     < :ratingMax
+              AND (SELECT COUNT(cp4) FROM ColeccionPuzzle cp4 WHERE cp4.coleccion = c)
+                    BETWEEN :minPuzzles AND :maxPuzzles
             """)
     Page<Coleccion> buscarPublicas(@Param("texto") String texto,
                                    @Param("tema") String tema,
                                    @Param("ratingMin") double ratingMin,
                                    @Param("ratingMax") double ratingMax,
+                                   @Param("minPuzzles") long minPuzzles,
+                                   @Param("maxPuzzles") long maxPuzzles,
                                    Pageable pageable);
 
     Page<Coleccion> findByAutorId(Long autorId, Pageable pageable);

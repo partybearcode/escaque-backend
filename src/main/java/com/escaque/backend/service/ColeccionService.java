@@ -2,6 +2,7 @@ package com.escaque.backend.service;
 
 import com.escaque.backend.dto.ColeccionDto;
 import com.escaque.backend.dto.ColeccionRequest;
+import com.escaque.backend.dto.FiltroColecciones;
 import com.escaque.backend.dto.ImportacionRequest;
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.entity.Coleccion;
@@ -49,13 +50,23 @@ public class ColeccionService {
         this.usuarioService = usuarioService;
     }
 
-    public PaginaDto<ColeccionDto> buscarPublicas(String texto, String tema, NivelPreferido dificultad,
-                                                  int pagina, int tamano, Long usuarioId) {
-        Pageable pageable = PageRequest.of(pagina, tamano, Sort.by("id"));
+    public PaginaDto<ColeccionDto> buscarPublicas(FiltroColecciones filtro, int pagina, int tamano, Long usuarioId) {
+        if (filtro.minPuzzles() > filtro.maxPuzzles()) {
+            throw new DatoNoValidoException("El mínimo de puzzles no puede ser mayor que el máximo");
+        }
+        Sort orden = switch (filtro.orden()) {
+            case "recomendadas" -> Sort.by("id");
+            case "nombre" -> Sort.by("nombre");
+            case "recientes" -> Sort.by(Sort.Direction.DESC, "creadaEn");
+            default -> throw new DatoNoValidoException("El orden tiene que ser recomendadas, nombre o recientes");
+        };
+        NivelPreferido dificultad = filtro.dificultad();
         int ratingMin = dificultad == null ? 0 : dificultad.getRatingMin();
         int ratingMax = dificultad == null ? Integer.MAX_VALUE : dificultad.getRatingMax();
+        String texto = filtro.texto() == null ? "" : filtro.texto().trim();
+        String tema = filtro.tema() == null ? "" : filtro.tema();
         return PaginaDto.de(coleccionRepository
-                .buscarPublicas(texto == null ? "" : texto.trim(), tema == null ? "" : tema, ratingMin, ratingMax, pageable)
+                .buscarPublicas(texto, tema, ratingMin, ratingMax, filtro.minPuzzles(), filtro.maxPuzzles(), PageRequest.of(pagina, tamano, orden))
                 .map(c -> aDto(c, usuarioId)));
     }
 
