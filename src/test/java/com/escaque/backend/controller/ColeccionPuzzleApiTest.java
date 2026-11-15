@@ -95,6 +95,17 @@ class ColeccionPuzzleApiTest {
         mvc.perform(post(url).header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(cuerpo)).andExpect(status().isConflict());
 
+        mvc.perform(put(url + "/" + puzzleId).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nota\":\"" + "x".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.orden").exists())
+                .andExpect(jsonPath("$.errores.nota").exists());
+
+        mvc.perform(put(url + "/999999").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"orden\":1}"))
+                .andExpect(status().isNotFound());
+
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isUnauthorized());
 

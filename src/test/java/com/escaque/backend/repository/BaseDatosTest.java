@@ -13,6 +13,9 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,6 +30,7 @@ class BaseDatosTest {
     @Autowired private ColeccionPuzzleRepository coleccionPuzzleRepository;
     @Autowired private TemaRepository temaRepository;
     @Autowired private EntityManager em;
+    @Autowired private DataSource dataSource;
 
     private Usuario usuario;
     private Puzzle puzzle;
@@ -37,6 +41,15 @@ class BaseDatosTest {
         usuario = usuarioRepository.save(new Usuario("prueba", "prueba@test.com", "hash"));
         puzzle = puzzleRepository.save(new Puzzle("8/8/8/8/8/8/6k1/4K2R w K - 0 1", "e1g1", 1000, "test"));
         coleccion = coleccionRepository.save(new Coleccion("Prueba", null, false, usuario));
+    }
+
+    @Test
+    void conectaConMariaDB() throws Exception {
+        try (Connection conexion = dataSource.getConnection()) {
+            assertThat(conexion.isValid(2)).isTrue();
+            assertThat(conexion.getMetaData().getDatabaseProductVersion()).containsIgnoringCase("mariadb");
+            assertThat(conexion.getCatalog()).isEqualTo("escaque_test");
+        }
     }
 
     @Test
