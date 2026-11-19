@@ -1,0 +1,16 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: escaque
+      MARIADB_USER: escaque
+      MARIADB_PASSWORD: escaque
+    ports:
+      - "3306:3306"
+    volumes:
+      - datos-mariadb:/var/lib/mysql
+      - ./bd/crear-bd-pruebas.sql:/docker-entrypoint-initdb.d/crear-bd-pruebas.sql
+
+volumes:
+  datos-mariadb:
