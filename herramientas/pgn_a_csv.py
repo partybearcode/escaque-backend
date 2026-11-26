@@ -31,7 +31,7 @@ def rating_de(jugadas, termina_en_mate):
 
 def main(origen, destino):
     filas = []
-    vistos = set()  # (coleccion, fen, solucion)
+    vistos = set()
     orden = {}
     with open(origen, encoding="latin-1") as f:
         while True:
