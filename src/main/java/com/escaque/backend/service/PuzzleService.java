@@ -2,6 +2,7 @@ package com.escaque.backend.service;
 
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.dto.PuzzleDto;
+import com.escaque.backend.dto.PuzzleRequest;
 import com.escaque.backend.dto.TemaDto;
 import com.escaque.backend.entity.Puzzle;
 import com.escaque.backend.entity.Tema;
@@ -62,6 +63,19 @@ public class PuzzleService {
         Puzzle puzzle = puzzleRepository.findByRatingBetween(min, max, PageRequest.of(posicion, 1, Sort.by("id")))
                 .getContent().getFirst();
         return PuzzleDto.de(puzzle);
+    }
+
+    @Transactional
+    public PuzzleDto actualizar(Long id, PuzzleRequest datos) {
+        Puzzle puzzle = buscar(id);
+        puzzle.setRating(datos.rating());
+        puzzle.setFuente(datos.fuente() == null || datos.fuente().isBlank() ? null : datos.fuente().trim());
+        return PuzzleDto.de(puzzle);
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        puzzleRepository.delete(buscar(id));
     }
 
     public List<TemaDto> listarTemas() {

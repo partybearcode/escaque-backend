@@ -45,6 +45,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/colecciones/importar", "/api/colecciones/importadas").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/temas", "/api/colecciones/**", "/api/puzzles/**").permitAll()
                         .requestMatchers("/api/puzzles/*/temas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/puzzles/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/puzzles/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/logros").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/logros/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/logros/*").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e

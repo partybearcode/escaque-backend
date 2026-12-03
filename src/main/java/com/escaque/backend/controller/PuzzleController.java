@@ -2,6 +2,7 @@ package com.escaque.backend.controller;
 
 import com.escaque.backend.dto.PaginaDto;
 import com.escaque.backend.dto.PuzzleDto;
+import com.escaque.backend.dto.PuzzleRequest;
 import com.escaque.backend.dto.TemaDto;
 import com.escaque.backend.dto.TemaIdRequest;
 import com.escaque.backend.dto.TemasRequest;
@@ -44,6 +45,17 @@ public class PuzzleController {
     @GetMapping("/{id}")
     public PuzzleDto obtener(@PathVariable Long id) {
         return puzzleService.obtener(id);
+    }
+
+    @PutMapping("/{id}")
+    public PuzzleDto actualizar(@PathVariable Long id, @Valid @RequestBody PuzzleRequest datos) {
+        return puzzleService.actualizar(id, datos);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
+        puzzleService.eliminar(id);
     }
 
     @GetMapping("/{id}/temas")

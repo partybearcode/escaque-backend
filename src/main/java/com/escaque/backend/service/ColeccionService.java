@@ -151,7 +151,8 @@ public class ColeccionService {
     }
 
     public Coleccion buscarEditable(Long id, Long usuarioId) {
-        Coleccion coleccion = buscar(id);
+        Coleccion coleccion = coleccionRepository.buscarParaEditar(id)
+                .orElseThrow(() -> new NoEncontradoException("No existe la colección " + id));
         boolean permitido = coleccion.esOficial()
                 ? usuarioService.buscar(usuarioId).getRol() == Rol.ADMIN
                 : esAutor(coleccion, usuarioId);
